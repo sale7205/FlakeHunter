@@ -1,0 +1,80 @@
+{
+  "before": {
+    "target": "test_order.py::test_read",
+    "isolated_runs": 2,
+    "order_evidence": true,
+    "shortest_observed": [
+      "test_order.py::test_write"
+    ],
+    "unstable": [],
+    "runs": 6,
+    "observations": [
+      {
+        "prefix": [],
+        "failed": false
+      },
+      {
+        "prefix": [],
+        "failed": false
+      },
+      {
+        "prefix": [
+          "test_order.py::test_noise",
+          "test_order.py::test_write"
+        ],
+        "failed": true
+      },
+      {
+        "prefix": [
+          "test_order.py::test_noise",
+          "test_order.py::test_write"
+        ],
+        "failed": true
+      },
+      {
+        "prefix": [
+          "test_order.py::test_write"
+        ],
+        "failed": true
+      },
+      {
+        "prefix": [
+          "test_order.py::test_write"
+        ],
+        "failed": true
+      }
+    ]
+  },
+  "after": {
+    "target": "test_order.py::test_read",
+    "isolated_runs": 2,
+    "order_evidence": false,
+    "shortest_observed": null,
+    "unstable": [],
+    "runs": 4,
+    "observations": [
+      {
+        "prefix": [],
+        "failed": false
+      },
+      {
+        "prefix": [],
+        "failed": false
+      },
+      {
+        "prefix": [
+          "test_order.py::test_noise",
+          "test_order.py::test_write"
+        ],
+        "failed": false
+      },
+      {
+        "prefix": [
+          "test_order.py::test_noise",
+          "test_order.py::test_write"
+        ],
+        "failed": false
+      }
+    ]
+  }
+}

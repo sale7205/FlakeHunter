@@ -1,0 +1,13 @@
+{
+  "name": "flake-hunter",
+  "version": "0.1.0",
+  "description": "FlakeHunter local analysis toolkit",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "FlakeHunter",
+    "shortDescription": "Run FlakeHunter analysis locally",
+    "category": "Developer Tools"
+  }
+}

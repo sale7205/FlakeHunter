@@ -1,0 +1,20 @@
+{
+  "name": "flake-hunter-tools",
+  "interface": {
+    "displayName": "FlakeHunter"
+  },
+  "plugins": [
+    {
+      "name": "flake-hunter",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
