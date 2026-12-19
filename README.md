@@ -1,20 +1,45 @@
-# FlakeHunter
+![FlakeHunter — Order-dependent pytest failures](docs/banner.svg)
 
-**Isolate order-dependent pytest failures with repeated replays.**
+[![Checks](https://github.com/sale7205/FlakeHunter/actions/workflows/test.yml/badge.svg)](https://github.com/sale7205/FlakeHunter/actions/workflows/test.yml)
+![Python](https://img.shields.io/badge/Python-3.12--3.14-376998)
+[![MCP](https://img.shields.io/badge/MCP-stdio-246b64)](#codex-and-mcp)
+[![MIT](https://img.shields.io/badge/license-MIT-56647a)](LICENSE)
 
-[Quickstart](#quickstart) · [Measured results](benchmark.json) · [Skill](plugin/skills/flake-hunter/SKILL.md) · [Source](plugin/engine.py) · [MIT](LICENSE)
+Replay a failing pytest order, remove unrelated predecessors and identify the shortest failing sequence observed. FlakeHunter records each replay so you can inspect the evidence.
+
+[Quickstart](#quickstart) · [Benchmark](#benchmark) · [CLI](#cli) · [Codex and MCP](#codex-and-mcp) · [Source](plugin/engine.py)
 
 ## Quickstart
 
-From this folder on macOS or Linux, run the bundled example.
+Run the self-contained example on macOS or Linux with Git and either uv or Python 3 with pip and venv.
 
 ```sh
+git clone https://github.com/sale7205/FlakeHunter.git
+cd FlakeHunter
 ./run benchmark
 ```
 
-The fixture isolated test_write as the predecessor that broke test_read. All four follow-up replays passed after the fixture cleared shared state. The [fixture](plugin/checks.py) uses synthetic inputs. These checks exercise deterministic logic. They do not measure live model quality.
+The first run downloads locked dependencies and sets up a local environment. The launcher installs uv locally if needed. The CLI works without a model or API key.
 
-## Use your own data
+## Benchmark
+
+### Why does a test pass on its own?
+
+In the fixture, `test_write` appends to shared state. The reader expects that state to be empty.
+
+| Order before the fix | Reader failures |
+| --- | ---: |
+| Read alone | 0/2 |
+| Noise → write → read | 2/2 |
+| Write → read | **2/2** |
+
+Removing the noise test preserves the failure. Once the writer clears its state, the isolated and full-order checks pass on all four replays. Two repetitions provide a starting point for investigation.
+
+[Raw JSON](benchmark.json) · [Reproduce the fixture](plugin/checks.py)
+
+The benchmark uses synthetic inputs to test deterministic behavior. It does not measure model accuracy.
+
+## CLI
 
 ```sh
 ./run --trusted ./project test_state.py::test_seed test_state.py::test_read
@@ -22,26 +47,44 @@ The fixture isolated test_write as the predecessor that broke test_read. All fou
 
 Use trusted projects only. Fresh copies isolate local file changes but do not sandbox code. Runs each order twice, using greedy removal for up to 20 predecessors. This is evidence for order dependence, not proof of global minimality or a detector for every timing issue. The last node ID is the target.
 
-## Codex skill and MCP server
+## Codex and MCP
+
+From the repository root, install the [Codex skill](plugin/skills/flake-hunter/SKILL.md) and its local MCP server together.
 
 ```sh
 codex plugin marketplace add "$PWD"
 codex plugin add flake-hunter@flake-hunter-tools
 ```
 
-Start a new session and ask the agent to use `$flake-hunter`. For another MCP client use the absolute path to `run` as the command and `["serve"]` as arguments. The MCP interface accepts structured data. File handling and local execution belong to the CLI. Your host model supplies the reasoning.
+In a new session, try this prompt.
 
-Use summarize_orders with a target ID and observations containing prefix lists and failed booleans.
+> Use `$flake-hunter` to find the shortest observed order that breaks the reader, inspect shared state and report the replay counts before and after cleanup.
 
-Run the target alone and after the suspected predecessors. Keep the same environment and test IDs. Check mixed results before attributing causation. Drop unnecessary predecessors, inspect shared globals or fixtures and retest after restoring state. Report the shortest observed failing prefix and repetition counts.
+Use `summarize_orders` with a target ID and observations containing prefix lists and failed booleans.
+
+Other MCP clients can start the server over stdio with this configuration. Replace the path with the absolute location of your checkout.
+
+```json
+{
+  "mcpServers": {
+    "flake-hunter": {
+      "command": "/absolute/path/to/FlakeHunter/run",
+      "args": [
+        "serve"
+      ]
+    }
+  }
+}
+```
+
+The MCP tools process structured inputs. Use the CLI for local files and the host model for interpretation.
 
 ## Development
 
-Use Python 3 with venv and pip or an existing uv installation. On first launch the script installs uv locally if needed. uv resolves a compatible Python runtime and installs the locked packages. Initial setup needs network access. No model key is required for the CLI.
-
 ```sh
 ./run test
-./run benchmark
+./run benchmark > result.json
+diff -u benchmark.json result.json
 ```
 
-The tests exercise the benchmark, edge cases and a real client connected to the server over stdio. CI runs the suite on Linux and compares benchmark output with the committed report.
+The [test suite](plugin/test_plugin.py) connects a real MCP client over stdio. [CI](.github/workflows/test.yml) also checks that the generated results match the committed benchmark on Linux.
